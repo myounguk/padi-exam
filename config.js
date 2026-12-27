@@ -9,6 +9,6 @@
  * 관리자 PIN·학생 PIN은 이 파일에 적지 않습니다. (Apps Script 스크립트 속성 / 비공개 시트 설정)
  */
 window.PADI_EXAM_CONFIG = {
-  apiUrl: '',
+  apiUrl: 'https://script.google.com/macros/s/AKfycbxihtZaJh9ASFNiSOcgcuQMUGqJOEYKOby7AW4HuqGwwksYnWQibKJj8taLCMxUZg1m/exec',
   sheetUrl: 'https://docs.google.com/spreadsheets/d/1I4hFEnsXB_hW_1GKlh4UP9x31KLkMzFRlnrJLdYZZlY/edit'
 };
