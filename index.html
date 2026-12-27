@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07243d">
+  <meta name="description" content="스쿠버홀릭 제주 PADI 오픈워터 다이버(OWD) 교육생 전용 예습·복습 연습 웹앱. 5단원 75문항 자체 출제 (공식 PADI 시험 아님).">
+  <title>PADI OWD 예습·복습 연습 | 스쿠버홀릭 제주</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="34" height="34" fill="none">
+            <path d="M4 30c6 0 6-5 12-5s6 5 12 5 6-5 12-5 6 5 12 5" stroke="#7fe3ff" stroke-width="3.4" stroke-linecap="round"/>
+            <path d="M8 38c5 0 5-4 10-4s5 4 10 4 5-4 10-4 5 4 10 4" stroke="#35c3f3" stroke-width="2.6" stroke-linecap="round" opacity=".65"/>
+            <circle cx="24" cy="14" r="6.5" stroke="#eaf6ff" stroke-width="3"/>
+            <path d="M27 17.5l7 3.5-4.2 1.2L31 26" stroke="#eaf6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>PADI OWD 예습·복습 연습</h1>
+          <p class="subtitle">스쿠버홀릭 제주 · 오픈워터 다이버 교육생 전용</p>
+        </div>
+      </div>
+      <div class="badge-row">
+        <span class="badge-off" data-testid="badge-not-official">예습·복습용 (공식 시험 아님)</span>
+      </div>
+      <nav class="tabs" id="main-tabs" aria-label="학습 메뉴" hidden>
+        <button type="button" class="tab is-active" data-action="tab" data-view="practice" data-testid="tab-practice" aria-current="page">단원별 연습</button>
+        <button type="button" class="tab" data-action="tab" data-view="exam" data-testid="tab-exam">종합 모의고사</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app" class="app-main">
+    <noscript>
+      <div class="card">이 연습 앱은 JavaScript가 필요합니다. 브라우저에서 JavaScript를 허용해 주세요.</div>
+    </noscript>
+  </main>
+
+  <footer class="site-footer">
+    <p>스쿠버홀릭 제주 · PADI OWD 예습·복습 연습 · 공식 PADI 시험 아님</p>
+  </footer>
+
+  <div id="modal-root" class="modal-root" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
