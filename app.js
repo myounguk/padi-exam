@@ -1,5 +1,5 @@
 /* ==========================================================================
- * PADI OWD 예습·복습 연습 — 스쿠버홀릭 제주 (v1.2.0)
+ * PADI OWD 예습·복습 연습 — 스쿠버홀릭 제주 (v1.3.0)
  * - 문항 원문·정답·해설은 비공개 Google Sheets + Apps Script에서 실시간으로만 받습니다.
  * - 문항은 오직 메모리 변수(state.liveQuestions)에만 보관합니다.
  *   localStorage / sessionStorage / IndexedDB 에 아무것도 저장하지 않습니다.

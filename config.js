@@ -1,4 +1,4 @@
-/* PADI OWD 예습·복습 연습 — 공개 설정 (v1.2.0)
+/* PADI OWD 예습·복습 연습 — 공개 설정 (v1.3.0)
  *
  * 이 파일에는 문항·정답·해설·PIN이 하나도 들어 있지 않습니다.
  * 연습 문제 75문항은 비공개 Google Sheets + Apps Script( downloads/padi-exam-sheets-Code.txt )에서

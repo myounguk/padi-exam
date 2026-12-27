@@ -76,10 +76,10 @@ def main():
             errors.append(f'필수 파일 없음: {need}')
 
     sw = blobs.get(ROOT / 'sw.js', '')
-    if "padi-exam-v1.2.0" not in sw or "cache: 'no-store'" not in sw or 'script.google.com' not in sw:
+    if "padi-exam-v1.3.0" not in sw or "cache: 'no-store'" not in sw or 'script.google.com' not in sw:
         errors.append('sw.js 보안 설정(캐시 이름 / Network Only) 확인 필요')
-    if 'padi-exam-v1.1.0' in sw:
-        errors.append('sw.js 에 이전 캐시 이름(v1.1.0)이 남아 있습니다.')
+    if 'padi-exam-v1.2.0' in sw or 'padi-exam-v1.1.0' in sw:
+        errors.append('sw.js 에 이전 캐시 이름(v1.1.0 / v1.2.0)이 남아 있습니다.')
 
     import re
     app = blobs.get(ROOT / 'app.js', '')
