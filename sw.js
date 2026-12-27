@@ -1,9 +1,10 @@
-/* PADI OWD 예습·복습 연습 — 오프라인 캐시 (network-first, v1.0.0)
+/* PADI OWD 예습·복습 연습 — 오프라인 캐시 (network-first, v1.1.0)
  * 비공개 API(script.google.com / googleusercontent.com / ?action=) 요청은
  * 서비스워커가 절대 저장하지 않고 Network Only(cache: 'no-store')로 통과시킨다.
  * 문항 원문은 Cache Storage · localStorage · sessionStorage 어디에도 남지 않는다.
+ * 수신호 10종 일러스트(assets/signals/*.webp)는 100% 자체 제작 공개 자료라 앱 껍데기와 함께 캐시한다.
  */
-var CACHE_NAME = 'padi-exam-v1.0.0';
+var CACHE_NAME = 'padi-exam-v1.1.0';
 var ASSETS = [
   './',
   './index.html',
@@ -14,7 +15,17 @@ var ASSETS = [
   './icons/favicon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './assets/signals/01-ok.webp',
+  './assets/signals/02-up.webp',
+  './assets/signals/03-down.webp',
+  './assets/signals/04-stop.webp',
+  './assets/signals/05-problem.webp',
+  './assets/signals/06-slow.webp',
+  './assets/signals/07-out-of-air.webp',
+  './assets/signals/08-level.webp',
+  './assets/signals/09-look.webp',
+  './assets/signals/10-buddy-up.webp'
 ];
 
 self.addEventListener('install', function (event) {

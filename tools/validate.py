@@ -76,7 +76,7 @@ def main():
             errors.append(f'필수 파일 없음: {need}')
 
     sw = blobs.get(ROOT / 'sw.js', '')
-    if "padi-exam-v1.0.0" not in sw or "cache: 'no-store'" not in sw or 'script.google.com' not in sw:
+    if "padi-exam-v1.1.0" not in sw or "cache: 'no-store'" not in sw or 'script.google.com' not in sw:
         errors.append('sw.js 보안 설정(캐시 이름 / Network Only) 확인 필요')
 
     import re
@@ -85,12 +85,26 @@ def main():
         if re.search(bad + r'\s*[.\[]', app):
             errors.append(f'app.js 에 {bad} 사용 흔적이 있습니다.')
 
+    # 4) 수신호 10종 자체 제작 일러스트 (공개 자료) — 파일 존재·용량·sw 프리캐시 확인
+    signal_files = ['01-ok', '02-up', '03-down', '04-stop', '05-problem', '06-slow',
+                    '07-out-of-air', '08-level', '09-look', '10-buddy-up']
+    for name in signal_files:
+        p = ROOT / 'assets' / 'signals' / (name + '.webp')
+        if not p.is_file():
+            errors.append(f'수신호 이미지 없음: assets/signals/{name}.webp')
+        elif p.stat().st_size > 60000:
+            errors.append(f'수신호 이미지가 너무 큽니다({p.stat().st_size}B): {name}.webp')
+        if ('./assets/signals/' + name + '.webp') not in sw:
+            errors.append(f'sw.js 프리캐시 목록에 없음: {name}.webp')
+    if 'SIGNALS' not in app or 'signal-quiz' not in app:
+        errors.append('app.js 에 수신호 카드·퀴즈 코드가 없습니다.')
+
     if errors:
         print('FAIL')
         for e in errors:
             print(' -', e)
         sys.exit(1)
-    print('OK 저장소 문항 원문 0건 · 필수 파일 · sw.js/app.js 보안 확인 통과')
+    print('OK 저장소 문항 원문 0건 · 필수 파일 · sw.js/app.js 보안 · 수신호 10종 자산 확인 통과')
 
 
 if __name__ == '__main__':

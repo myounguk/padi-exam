@@ -1,8 +1,10 @@
 /* ==========================================================================
- * PADI OWD 예습·복습 연습 — 스쿠버홀릭 제주 (v1.0.0)
+ * PADI OWD 예습·복습 연습 — 스쿠버홀릭 제주 (v1.1.0)
  * - 문항 원문·정답·해설은 비공개 Google Sheets + Apps Script에서 실시간으로만 받습니다.
  * - 문항은 오직 메모리 변수(state.liveQuestions)에만 보관합니다.
  *   localStorage / sessionStorage / IndexedDB 에 아무것도 저장하지 않습니다.
+ * - 수신호 10종 카드·이미지 퀴즈는 100% 자체 제작 일러스트·자체 설명(다이빙 공통 표준 개념)이라
+ *   공개 저장소에 함께 들어갑니다. (연습 문제 75문항은 여전히 비공개 서버 전용)
  * - 100% 자체 신규 출제(다이빙 공통 개념) · 공식 PADI 시험 아님.
  * ========================================================================== */
 (function () {
@@ -11,8 +13,73 @@
   var UNIT_SHORT = { '1': '수중 물리', '2': '장비·수신호', '3': '환경·생물', '4': '호흡·감압', '5': '계획·비상' };
   var PASS_LINE = 75;
 
+  /* 필수 다이빙 수신호 10종 — 100% 자체 제작 AI 일러스트 + 자체 설명 (공식 도표 복제 아님) */
+  var SIGNALS = [
+    {
+      id: 'ok', num: '01', img: 'assets/signals/01-ok.webp',
+      ko: 'OK · 괜찮아요', en: 'OK / I\'m OK',
+      when: '강사·버디가 "괜찮아요?" 하고 묻거나 내가 괜찮다고 알릴 때',
+      tip: '같은 OK 사인으로 답합니다. 수면에서는 머리 위로 두 팔을 올려 OK를 만들고, 버디가 보이지 않으면 먼저 찾아가 확인합니다.'
+    },
+    {
+      id: 'up', num: '02', img: 'assets/signals/02-up.webp',
+      ko: '상승 · 올라가요', en: 'Ascend / Going up',
+      when: '더 얕은 수심으로 올라가자고 알릴 때',
+      tip: '호흡을 참지 말고 분당 18m보다 천천히 상승합니다. 버디와 눈을 맞추고 5m에서 3분 안전정지를 한 뒤 수면으로 올라갑니다.'
+    },
+    {
+      id: 'down', num: '03', img: 'assets/signals/03-down.webp',
+      ko: '하강 · 내려가요', en: 'Descend / Going down',
+      when: '더 깊은 수심으로 내려가자고 알릴 때',
+      tip: '부력을 풀고 천천히 내려가며, 귀가 아프면 멈추고 압력 평형을 합니다. 버디와 같은 수심을 유지하고 바닥·산호와 거리를 둡니다.'
+    },
+    {
+      id: 'stop', num: '04', img: 'assets/signals/04-stop.webp',
+      ko: '정지 · 멈춰요', en: 'Stop',
+      when: '위험이 있거나 더 가면 안 될 때 멈추라고 알릴 때',
+      tip: '그 자리에서 바로 멈추고 호흡을 유지합니다. 신호를 보낸 사람의 다음 손짓을 눈으로 확인할 때까지 움직이지 않습니다.'
+    },
+    {
+      id: 'problem', num: '05', img: 'assets/signals/05-problem.webp',
+      ko: '문제 있음 · 이상해요', en: 'Something is wrong',
+      when: '장비·귀·수심 등 뭔가 이상하다고 느낄 때',
+      tip: '바로 버디 곁으로 가서 손짓으로 원인을 확인합니다. 공기나 장비 문제라면 호흡을 나누거나 상승하고, 해결되지 않으면 다이빙을 끝냅니다.'
+    },
+    {
+      id: 'slow', num: '06', img: 'assets/signals/06-slow.webp',
+      ko: '천천히 · 진정해요', en: 'Slow down / Take it easy',
+      when: '너무 빠르거나 흥분했을 때 속도를 줄이라고 알릴 때',
+      tip: '호흡을 길고 느리게 내쉬며 움직임을 줄입니다. 버디와 눈을 맞추고 서로 가까이 붙어 천천히 함께 움직입니다.'
+    },
+    {
+      id: 'out-of-air', num: '07', img: 'assets/signals/07-out-of-air.webp',
+      ko: '공기 없음', en: 'Out of air',
+      when: '내 공기가 거의 떨어졌을 때 보내는 긴급 신호',
+      tip: '바로 가까운 버디에게 다가가 예비 호흡기(옥토퍼스)를 받거나 건넵니다. 서로 눈을 보며 호흡을 나누고 함께 천천히 상승합니다.'
+    },
+    {
+      id: 'level', num: '08', img: 'assets/signals/08-level.webp',
+      ko: '이 수심 유지', en: 'Stay at this depth / Level off',
+      when: '지금 수심을 그대로 유지하자고 할 때 (안전정지·수중 촬영 등)',
+      tip: '지금 수심에서 벗어나지 않게 부력을 유지합니다. 수심계와 버디를 계속 확인하고, 안전정지 중이면 남은 시간을 채웁니다.'
+    },
+    {
+      id: 'look', num: '09', img: 'assets/signals/09-look.webp',
+      ko: '이쪽 보기 · 주목', en: 'Look / Watch me',
+      when: '내가 가리키는 쪽이나 대상을 함께 보자고 할 때',
+      tip: '손가락이 가리키는 방향을 눈으로 따라가 확인합니다. 고개를 돌리기 전에 호흡과 부력이 유지되는지 먼저 챙깁니다.'
+    },
+    {
+      id: 'buddy-up', num: '10', img: 'assets/signals/10-buddy-up.webp',
+      ko: '함께 · 모이기', en: 'Buddy up / Stay together',
+      when: '버디와 가까이 붙어 함께 움직이자고 할 때',
+      tip: '즉시 버디 곁으로 가서 팔이 닿을 거리에 두고 같은 수심과 방향을 유지합니다. 서로 자주 눈을 맞춰 확인합니다.'
+    }
+  ];
+
   var state = {
-    view: 'practice',              // 'practice' | 'exam'
+    view: 'practice',              // 'practice' | 'exam' | 'signals'
+    signals: { sub: 'cards', quiz: null },   // sub: 'cards' | 'quiz' · quiz는 메모리 전용 (저장 금지)
     liveStatus: 'idle',            // idle | loading | ready | off | pin | error | unconfigured
     liveError: '',
     notice: '',
@@ -626,6 +693,67 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* 수신호 (자체 제작 일러스트 카드 · 이미지 퀴즈)                        */
+  /* ------------------------------------------------------------------ */
+
+  function signalById(id) {
+    for (var i = 0; i < SIGNALS.length; i++) if (SIGNALS[i].id === id) return SIGNALS[i];
+    return null;
+  }
+
+  function startSignalQuiz() {
+    var ids = shuffle(SIGNALS.map(function (s) { return s.id; }));
+    var options = [], answers = [], revealed = [];
+    for (var i = 0; i < ids.length; i++) {
+      var others = [];
+      for (var j = 0; j < SIGNALS.length; j++) if (SIGNALS[j].id !== ids[i]) others.push(SIGNALS[j].id);
+      var picks = shuffle(others).slice(0, 3);
+      options.push(shuffle([ids[i]].concat(picks)));
+      answers.push(null);
+      revealed.push(false);
+    }
+    state.signals.sub = 'quiz';
+    state.signals.quiz = { ids: ids, options: options, answers: answers, revealed: revealed, index: 0, showSummary: false };
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function signalQuizCounts() {
+    var q = state.signals.quiz;
+    var answered = 0, correct = 0;
+    if (!q) return { total: 0, answered: 0, correct: 0 };
+    for (var i = 0; i < q.ids.length; i++) {
+      if (q.revealed[i]) {
+        answered++;
+        if (q.answers[i] != null && q.options[i][q.answers[i]] === q.ids[i]) correct++;
+      }
+    }
+    return { total: q.ids.length, answered: answered, correct: correct };
+  }
+
+  function answerSignalQuiz(opt) {
+    var q = state.signals.quiz;
+    if (!q || q.showSummary) return;
+    if (q.index < 0 || q.index >= q.ids.length) return;
+    if (q.revealed[q.index]) return;
+    q.answers[q.index] = opt;
+    q.revealed[q.index] = true;
+    render();
+  }
+
+  function signalQuizNext() {
+    var q = state.signals.quiz;
+    if (!q) return;
+    if (q.index === q.ids.length - 1) {
+      if (q.revealed[q.index]) { q.showSummary = true; render(); window.scrollTo(0, 0); }
+      return;
+    }
+    q.index++;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  /* ------------------------------------------------------------------ */
   /* 렌더링                                                              */
   /* ------------------------------------------------------------------ */
 
@@ -857,6 +985,121 @@
     return renderExamRunning();
   }
 
+  /* ---------- 수신호 탭 ---------- */
+
+  function renderSignalCards() {
+    var html = '<p class="lead">스쿠버 다이빙에서 꼭 쓰는 필수 수신호 10종입니다. 그림을 누르면 크게 볼 수 있고, 카드마다 <b>사용 상황</b>과 <b>대처 요령</b>을 담았습니다.</p>';
+    html += '<div class="signal-grid" data-testid="signal-grid">';
+    for (var i = 0; i < SIGNALS.length; i++) {
+      var s = SIGNALS[i];
+      html += '<article class="card signal-card" data-testid="signal-card-' + esc(s.id) + '">' +
+        '<button type="button" class="signal-img-btn" data-action="signal-zoom" data-id="' + esc(s.id) + '" data-testid="signal-zoom-' + esc(s.id) + '" aria-label="' + esc(s.ko) + ' 크게 보기">' +
+          '<img class="signal-img" src="' + esc(s.img) + '" alt="수신호 ' + esc(s.ko) + '" width="600" height="600" decoding="async" data-testid="signal-img-' + esc(s.id) + '">' +
+        '</button>' +
+        '<div class="signal-body">' +
+          '<div class="signal-title-row"><span class="signal-num">' + esc(s.num) + '</span><h3 class="signal-ko">' + esc(s.ko) + '</h3></div>' +
+          '<div class="signal-en">' + esc(s.en) + '</div>' +
+          '<p class="signal-line"><b>사용</b> ' + esc(s.when) + '</p>' +
+          '<p class="signal-line"><b>대처</b> ' + esc(s.tip) + '</p>' +
+        '</div></article>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function renderSignalQuiz() {
+    var q = state.signals.quiz;
+    if (!q) {
+      return '<div class="card signal-quiz-intro" data-testid="signal-quiz-intro">' +
+        '<h2 class="section-title">수신호 이미지 퀴즈</h2>' +
+        '<p class="lead">무작위로 섞인 수신호 10종 그림을 보고 뜻을 맞혀 봅니다. 보기를 고르면 바로 채점하고 해설을 보여 줍니다.</p>' +
+        '<ul class="signal-quiz-rules"><li>10문항 · 매번 랜덤 순서</li><li>4지선다 · 즉시 채점 + 해설</li><li>마지막에 점수 요약 · 다시 풀기</li></ul>' +
+        '<button type="button" class="btn btn-primary btn-block" data-action="signal-quiz-start" data-testid="signal-quiz-start">수신호 퀴즈 시작</button>' +
+      '</div>';
+    }
+    var total = q.ids.length;
+    var cnt = signalQuizCounts();
+    if (q.showSummary) {
+      var pct = total ? Math.round(cnt.correct * 100 / total) : 0;
+      var wrongHtml = '';
+      for (var i = 0; i < total; i++) {
+        var pk = q.answers[i];
+        if (pk != null && q.options[i][pk] === q.ids[i]) continue;
+        var ws = signalById(q.ids[i]);
+        if (!ws) continue;
+        wrongHtml += '<div class="sq-wrong" data-testid="signal-quiz-wrong-' + esc(ws.id) + '">' +
+          '<img src="' + esc(ws.img) + '" alt="수신호 ' + esc(ws.ko) + '" width="52" height="52" loading="lazy">' +
+          '<div><b>' + esc(ws.ko) + '</b><span>' + esc(ws.en) + '</span></div></div>';
+      }
+      var html = '<div class="card summary-card" data-testid="signal-quiz-summary">' +
+        '<div class="summary-score" data-testid="signal-quiz-score">' + cnt.correct + '<small> / ' + total + '</small></div>' +
+        '<h3>수신호 퀴즈 결과</h3>' +
+        '<p data-testid="signal-quiz-summary-text">' + pct + '% · ' + (cnt.correct === total ? '10종 수신호를 모두 맞혔습니다!' : '틀린 수신호는 카드 보기에서 다시 확인해 보세요.') + '</p>';
+      if (wrongHtml) html += '<div class="sq-wrong-list" data-testid="signal-quiz-wrong-list">' + wrongHtml + '</div>';
+      html += '<div class="btn-row">' +
+        '<button type="button" class="btn btn-primary" data-action="signal-quiz-start" data-testid="signal-quiz-retry">다시 풀기</button>' +
+        '<button type="button" class="btn btn-ghost" data-action="signals-sub" data-sub="cards" data-testid="signal-quiz-to-cards">카드로 복습하기</button>' +
+      '</div></div>';
+      return html;
+    }
+
+    var idx = q.index;
+    var sid = q.ids[idx];
+    var s = signalById(sid);
+    var revealed = !!q.revealed[idx];
+    var picked = q.answers[idx];
+    var correctOpt = q.options[idx].indexOf(sid);
+    var isLast = idx === total - 1;
+    var pctBar = total ? Math.round(cnt.answered * 100 / total) : 0;
+
+    var out = '<div class="card quiz-protect" data-testid="signal-quiz-card">' +
+      '<div class="quiz-top"><span class="unit-full">수신호 이미지 퀴즈</span><span class="pill" data-testid="signal-quiz-count">' + (idx + 1) + ' / ' + total + '</span></div>' +
+      '<div class="progress-row"><div class="progress"><span data-testid="signal-quiz-progress-bar" style="width:' + pctBar + '%"></span></div>' +
+      '<span class="progress-text" data-testid="signal-quiz-progress">진행 ' + cnt.answered + '/' + total + ' · 정답 ' + cnt.correct + '</span></div>' +
+      '<div class="signal-quiz-imgwrap"><img class="signal-quiz-img" src="' + esc(s ? s.img : '') + '" alt="수신호 그림" width="600" height="600" decoding="async" data-testid="signal-quiz-image"></div>' +
+      '<p class="q-text" data-testid="signal-quiz-question">' + (idx + 1) + '. 이 수신호의 뜻은 무엇일까요?</p>' +
+      '<div class="options" role="group" aria-label="보기">';
+    for (var c = 0; c < 4; c++) {
+      var oid = q.options[idx][c];
+      var os = signalById(oid);
+      var cls = 'option';
+      if (revealed) {
+        if (c === correctOpt) cls += ' is-correct';
+        else if (c === picked) cls += ' is-wrong';
+        else cls += ' is-dim';
+      }
+      out += '<button type="button" class="' + cls + '" data-action="signal-quiz-opt" data-opt="' + c + '" data-testid="signal-quiz-option-' + c + '"' + (revealed ? ' disabled' : '') + '>' +
+        '<span class="opt-num">' + (c + 1) + '</span><span class="opt-label">' + esc(os ? os.ko : oid) + '</span></button>';
+    }
+    out += '</div>';
+
+    if (revealed && s) {
+      var ok = picked === correctOpt;
+      out += '<div class="feedback ' + (ok ? 'is-correct' : 'is-wrong') + '" data-testid="signal-quiz-feedback">' +
+        '<div class="fb-title">' + (ok ? '✓ 정답입니다!' : '✗ 아쉽네요 · 정답은 ' + (correctOpt + 1) + '번') + '</div>' +
+        '<div class="expl" data-testid="signal-quiz-explanation"><b>정답</b>' + esc(s.ko) + ' <span class="signal-en-inline">' + esc(s.en) + '</span><br>' + esc(s.when) + '<br><b>대처</b> ' + esc(s.tip) + '</div>' +
+      '</div>';
+    }
+
+    out += '<div class="quiz-nav">' +
+      '<button type="button" class="btn btn-primary" data-action="signal-quiz-next" data-testid="signal-quiz-next"' + (!revealed ? ' disabled' : '') + '>' +
+        (isLast ? (revealed ? '결과 보기' : '보기를 선택하세요') : '다음 문제') + '</button>' +
+    '</div></div>';
+    return out;
+  }
+
+  function renderSignals() {
+    var sub = state.signals.sub === 'quiz' ? 'quiz' : 'cards';
+    var html = '<section class="view signals-view" data-testid="view-signals">' +
+      '<div class="signal-subtabs" role="tablist" aria-label="수신호 보기 방식">' +
+        '<button type="button" class="signal-subtab' + (sub === 'cards' ? ' is-active' : '') + '" role="tab" aria-selected="' + (sub === 'cards' ? 'true' : 'false') + '" data-action="signals-sub" data-sub="cards" data-testid="signals-sub-cards">카드 보기</button>' +
+        '<button type="button" class="signal-subtab' + (sub === 'quiz' ? ' is-active' : '') + '" role="tab" aria-selected="' + (sub === 'quiz' ? 'true' : 'false') + '" data-action="signals-sub" data-sub="quiz" data-testid="signals-sub-quiz">이미지 퀴즈</button>' +
+      '</div>' +
+      (sub === 'quiz' ? renderSignalQuiz() : renderSignalCards()) +
+    '</section>';
+    return html;
+  }
+
   function renderAdminZone() {
     var a = state.admin;
     var api = apiUrl();
@@ -903,7 +1146,7 @@
     if (!host) return;
     var ready = state.liveStatus === 'ready' && state.liveQuestions.length > 0;
     if (tabs) {
-      tabs.hidden = !ready;
+      tabs.hidden = false;   // 수신호 탭은 서버 공개 여부와 상관없이 항상 열 수 있다
       var btns = tabs.querySelectorAll('.tab');
       for (var i = 0; i < btns.length; i++) {
         var v = btns[i].getAttribute('data-view');
@@ -913,7 +1156,9 @@
       }
     }
     var html = '';
-    if (ready) {
+    if (state.view === 'signals') {
+      html += renderSignals();
+    } else if (ready) {
       if (state.notice) html += '<div class="notice" data-testid="live-notice">' + esc(state.notice) + '</div>';
       html += state.view === 'practice' ? renderPractice() : renderExam();
     } else {
@@ -952,9 +1197,31 @@
     var action = el.getAttribute('data-action');
 
     if (action === 'tab') {
-      state.view = el.getAttribute('data-view') === 'exam' ? 'exam' : 'practice';
+      var tv = el.getAttribute('data-view');
+      state.view = (tv === 'exam' || tv === 'signals') ? tv : 'practice';
       render();
       window.scrollTo(0, 0);
+    } else if (action === 'signals-sub') {
+      state.signals.sub = el.getAttribute('data-sub') === 'quiz' ? 'quiz' : 'cards';
+      render();
+      window.scrollTo(0, 0);
+    } else if (action === 'signal-quiz-start') {
+      startSignalQuiz();
+    } else if (action === 'signal-quiz-opt') {
+      answerSignalQuiz(Number(el.getAttribute('data-opt')));
+    } else if (action === 'signal-quiz-next') {
+      signalQuizNext();
+    } else if (action === 'signal-zoom') {
+      var zs = signalById(el.getAttribute('data-id'));
+      if (zs) {
+        openModal('<div class="modal-card signal-modal" data-testid="signal-zoom-modal">' +
+          '<img class="signal-modal-img" src="' + esc(zs.img) + '" alt="수신호 ' + esc(zs.ko) + '" width="600" height="600">' +
+          '<h3>' + esc(zs.ko) + '</h3>' +
+          '<div class="signal-en">' + esc(zs.en) + '</div>' +
+          '<p>' + esc(zs.when) + '</p>' +
+          '<button type="button" class="btn btn-primary btn-block" data-action="modal-cancel" data-testid="signal-zoom-close">닫기</button>' +
+        '</div>');
+      }
     } else if (action === 'unit') {
       resetPractice(Number(el.getAttribute('data-unit')));
       render();

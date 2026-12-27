@@ -97,7 +97,7 @@ a { color: #8fdcff; }
 .tabs {
   margin-top: 12px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   background: rgba(4, 22, 40, 0.55);
   border: 1px solid var(--line);
@@ -109,11 +109,14 @@ a { color: #8fdcff; }
   background: transparent;
   border-radius: 10px;
   min-height: 44px;
-  font-size: 15px;
+  padding: 0 4px;
+  font-size: 14.5px;
   font-weight: 700;
   color: var(--muted);
   cursor: pointer;
+  white-space: nowrap;
   transition: background 0.15s, color 0.15s;
+  -webkit-tap-highlight-color: transparent;
 }
 .tab.is-active {
   background: linear-gradient(135deg, #2cb5e8, #1b8fd1);
@@ -478,6 +481,102 @@ a { color: #8fdcff; }
 .wrong-item .wrong-expl { margin-top: 7px; font-size: 13px; color: #d3e9f9; line-height: 1.55; }
 .wrong-item .wrong-expl b { color: #8fdcff; }
 
+/* ---------- signals (수신호 카드 · 이미지 퀴즈) ---------- */
+.signal-subtabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: rgba(4, 22, 40, 0.55);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 5px;
+  margin-bottom: 12px;
+}
+.signal-subtab {
+  border: 0;
+  background: transparent;
+  border-radius: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.signal-subtab.is-active {
+  background: rgba(53, 195, 243, 0.18);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(53, 195, 243, 0.55);
+}
+.signals-view > .lead { margin: 2px 2px 12px; }
+.signal-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.card.signal-card { padding: 0; overflow: hidden; }
+.signal-img-btn {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: #0a2540;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+.signal-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+.signal-body { padding: 14px 16px 16px; }
+.signal-title-row { display: flex; align-items: center; gap: 8px; }
+.signal-num {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 25px;
+  border-radius: 8px;
+  background: rgba(53, 195, 243, 0.16);
+  border: 1px solid rgba(53, 195, 243, 0.45);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.signal-ko { margin: 0; font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
+.signal-en { margin-top: 3px; font-size: 13px; font-weight: 700; color: #8fdcff; letter-spacing: 0.01em; }
+.signal-line { margin: 8px 0 0; font-size: 14.5px; line-height: 1.58; color: #d9edfb; overflow-wrap: anywhere; }
+.signal-line b { color: var(--accent); font-weight: 800; margin-right: 3px; }
+.signal-quiz-rules { margin: 0 0 16px; padding-left: 18px; color: var(--muted); font-size: 13.5px; line-height: 1.75; }
+.signal-quiz-imgwrap {
+  margin: 0 auto 14px;
+  max-width: 340px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #0a2540;
+}
+.signal-quiz-img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; }
+.signal-en-inline { color: #8fdcff; font-size: 12.5px; margin-left: 4px; }
+.sq-wrong-list { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; text-align: left; }
+.sq-wrong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(6, 30, 54, 0.72);
+  padding: 8px 10px;
+}
+.sq-wrong img { width: 52px; height: 52px; border-radius: 10px; flex: 0 0 auto; background: #0a2540; }
+.sq-wrong b { display: block; font-size: 14.5px; }
+.sq-wrong span { font-size: 12px; color: var(--muted); }
+.signal-modal { max-width: 400px; text-align: center; }
+.signal-modal-img { display: block; width: 100%; height: auto; border-radius: 14px; margin-bottom: 10px; background: #0a2540; }
+.signal-modal h3 { margin: 0 0 2px; }
+.signal-modal .signal-en { margin: 0 0 8px; }
+.signal-modal p { margin: 0 0 12px; }
+
 /* ---------- admin ---------- */
 .admin-zone { margin-top: 24px; padding-bottom: 6px; }
 .admin-zone .admin-toggle-wrap { text-align: center; }
@@ -554,7 +653,12 @@ a { color: #8fdcff; }
   .brand-mark { width: 52px; height: 52px; }
   .brand-text h1 { font-size: 22px; }
   .brand-text .subtitle { font-size: 13px; }
-  .tabs { max-width: 420px; }
+  .tabs { max-width: 560px; }
+  .signal-subtabs { max-width: 420px; }
+  .signal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .signal-ko { font-size: 20px; }
+  .signal-line { font-size: 15px; }
+  .signal-quiz-imgwrap { max-width: 420px; }
   .app-main { padding: 22px 24px 40px; }
   .card { padding: 22px 24px; }
   .unit-chips { flex-wrap: wrap; overflow-x: visible; }
