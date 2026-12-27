@@ -509,6 +509,46 @@ a { color: #8fdcff; }
   box-shadow: inset 0 0 0 1px rgba(53, 195, 243, 0.55);
 }
 .signals-view > .lead { margin: 2px 2px 12px; }
+.signal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 2px 12px;
+}
+.signal-count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-height: 32px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(53, 195, 243, 0.18);
+  border: 1px solid rgba(53, 195, 243, 0.55);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.signal-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.signal-filter {
+  min-height: 40px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(4, 22, 40, 0.6);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+.signal-filter.is-active {
+  background: rgba(53, 195, 243, 0.22);
+  border-color: rgba(53, 195, 243, 0.75);
+  color: var(--ink);
+}
+.signal-quiz-all-btn { margin-top: 10px; }
 .signal-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
 .card.signal-card { padding: 0; overflow: hidden; }
 .signal-img-btn {

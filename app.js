@@ -1,9 +1,9 @@
 /* ==========================================================================
- * PADI OWD 예습·복습 연습 — 스쿠버홀릭 제주 (v1.1.0)
+ * PADI OWD 예습·복습 연습 — 스쿠버홀릭 제주 (v1.2.0)
  * - 문항 원문·정답·해설은 비공개 Google Sheets + Apps Script에서 실시간으로만 받습니다.
  * - 문항은 오직 메모리 변수(state.liveQuestions)에만 보관합니다.
  *   localStorage / sessionStorage / IndexedDB 에 아무것도 저장하지 않습니다.
- * - 수신호 10종 카드·이미지 퀴즈는 100% 자체 제작 일러스트·자체 설명(다이빙 공통 표준 개념)이라
+ * - 수신호 22종 카드·이미지 퀴즈는 100% 자체 제작 일러스트·자체 설명(다이빙 공통 표준 개념)이라
  *   공개 저장소에 함께 들어갑니다. (연습 문제 75문항은 여전히 비공개 서버 전용)
  * - 100% 자체 신규 출제(다이빙 공통 개념) · 공식 PADI 시험 아님.
  * ========================================================================== */
@@ -13,73 +13,153 @@
   var UNIT_SHORT = { '1': '수중 물리', '2': '장비·수신호', '3': '환경·생물', '4': '호흡·감압', '5': '계획·비상' };
   var PASS_LINE = 75;
 
-  /* 필수 다이빙 수신호 10종 — 100% 자체 제작 AI 일러스트 + 자체 설명 (공식 도표 복제 아님) */
+  /* 필수 다이빙 수신호 22종 — 100% 자체 제작 AI 일러스트 + 자체 설명 (공식 도표 복제 아님)
+   * cat: basic(기본·이동) | safety(공기·안전) | surface(수면) */
+  var SIGNAL_FILTERS = [
+    { key: 'all', label: '전체' },
+    { key: 'basic', label: '기본·이동' },
+    { key: 'safety', label: '공기·안전' },
+    { key: 'surface', label: '수면' }
+  ];
+  var SIGNAL_QUIZ_DEFAULT = 10;
   var SIGNALS = [
     {
-      id: 'ok', num: '01', img: 'assets/signals/01-ok.webp',
+      id: 'ok', num: '01', cat: 'basic', img: 'assets/signals/01-ok.webp',
       ko: 'OK · 괜찮아요', en: 'OK / I\'m OK',
       when: '강사·버디가 "괜찮아요?" 하고 묻거나 내가 괜찮다고 알릴 때',
       tip: '같은 OK 사인으로 답합니다. 수면에서는 머리 위로 두 팔을 올려 OK를 만들고, 버디가 보이지 않으면 먼저 찾아가 확인합니다.'
     },
     {
-      id: 'up', num: '02', img: 'assets/signals/02-up.webp',
+      id: 'up', num: '02', cat: 'basic', img: 'assets/signals/02-up.webp',
       ko: '상승 · 올라가요', en: 'Ascend / Going up',
       when: '더 얕은 수심으로 올라가자고 알릴 때',
       tip: '호흡을 참지 말고 분당 18m보다 천천히 상승합니다. 버디와 눈을 맞추고 5m에서 3분 안전정지를 한 뒤 수면으로 올라갑니다.'
     },
     {
-      id: 'down', num: '03', img: 'assets/signals/03-down.webp',
+      id: 'down', num: '03', cat: 'basic', img: 'assets/signals/03-down.webp',
       ko: '하강 · 내려가요', en: 'Descend / Going down',
       when: '더 깊은 수심으로 내려가자고 알릴 때',
       tip: '부력을 풀고 천천히 내려가며, 귀가 아프면 멈추고 압력 평형을 합니다. 버디와 같은 수심을 유지하고 바닥·산호와 거리를 둡니다.'
     },
     {
-      id: 'stop', num: '04', img: 'assets/signals/04-stop.webp',
+      id: 'stop', num: '04', cat: 'basic', img: 'assets/signals/04-stop.webp',
       ko: '정지 · 멈춰요', en: 'Stop',
       when: '위험이 있거나 더 가면 안 될 때 멈추라고 알릴 때',
       tip: '그 자리에서 바로 멈추고 호흡을 유지합니다. 신호를 보낸 사람의 다음 손짓을 눈으로 확인할 때까지 움직이지 않습니다.'
     },
     {
-      id: 'problem', num: '05', img: 'assets/signals/05-problem.webp',
+      id: 'problem', num: '05', cat: 'safety', img: 'assets/signals/05-problem.webp',
       ko: '문제 있음 · 이상해요', en: 'Something is wrong',
       when: '장비·귀·수심 등 뭔가 이상하다고 느낄 때',
       tip: '바로 버디 곁으로 가서 손짓으로 원인을 확인합니다. 공기나 장비 문제라면 호흡을 나누거나 상승하고, 해결되지 않으면 다이빙을 끝냅니다.'
     },
     {
-      id: 'slow', num: '06', img: 'assets/signals/06-slow.webp',
+      id: 'slow', num: '06', cat: 'basic', img: 'assets/signals/06-slow.webp',
       ko: '천천히 · 진정해요', en: 'Slow down / Take it easy',
       when: '너무 빠르거나 흥분했을 때 속도를 줄이라고 알릴 때',
       tip: '호흡을 길고 느리게 내쉬며 움직임을 줄입니다. 버디와 눈을 맞추고 서로 가까이 붙어 천천히 함께 움직입니다.'
     },
     {
-      id: 'out-of-air', num: '07', img: 'assets/signals/07-out-of-air.webp',
+      id: 'out-of-air', num: '07', cat: 'safety', img: 'assets/signals/07-out-of-air.webp',
       ko: '공기 없음', en: 'Out of air',
       when: '내 공기가 거의 떨어졌을 때 보내는 긴급 신호',
       tip: '바로 가까운 버디에게 다가가 예비 호흡기(옥토퍼스)를 받거나 건넵니다. 서로 눈을 보며 호흡을 나누고 함께 천천히 상승합니다.'
     },
     {
-      id: 'level', num: '08', img: 'assets/signals/08-level.webp',
+      id: 'level', num: '08', cat: 'basic', img: 'assets/signals/08-level.webp',
       ko: '이 수심 유지', en: 'Stay at this depth / Level off',
       when: '지금 수심을 그대로 유지하자고 할 때 (안전정지·수중 촬영 등)',
       tip: '지금 수심에서 벗어나지 않게 부력을 유지합니다. 수심계와 버디를 계속 확인하고, 안전정지 중이면 남은 시간을 채웁니다.'
     },
     {
-      id: 'look', num: '09', img: 'assets/signals/09-look.webp',
+      id: 'look', num: '09', cat: 'basic', img: 'assets/signals/09-look.webp',
       ko: '이쪽 보기 · 주목', en: 'Look / Watch me',
       when: '내가 가리키는 쪽이나 대상을 함께 보자고 할 때',
       tip: '손가락이 가리키는 방향을 눈으로 따라가 확인합니다. 고개를 돌리기 전에 호흡과 부력이 유지되는지 먼저 챙깁니다.'
     },
     {
-      id: 'buddy-up', num: '10', img: 'assets/signals/10-buddy-up.webp',
+      id: 'buddy-up', num: '10', cat: 'basic', img: 'assets/signals/10-buddy-up.webp',
       ko: '함께 · 모이기', en: 'Buddy up / Stay together',
       when: '버디와 가까이 붙어 함께 움직이자고 할 때',
       tip: '즉시 버디 곁으로 가서 팔이 닿을 거리에 두고 같은 수심과 방향을 유지합니다. 서로 자주 눈을 맞춰 확인합니다.'
+    },
+    {
+      id: 'boat', num: '11', cat: 'basic', img: 'assets/signals/11-boat.webp',
+      ko: '보트 · 배로 가요', en: 'Boat',
+      when: '배로 돌아가자고 알리거나 보트가 있는 방향을 가리킬 때',
+      tip: '버디와 함께 천천히 상승해 수면에서 배 쪽을 확인합니다. 수면에서는 주변 보트와 배의 소리를 살피고 서로 붙어 이동합니다.'
+    },
+    {
+      id: 'breathe', num: '12', cat: 'safety', img: 'assets/signals/12-breathe.webp',
+      ko: '호흡하세요', en: 'Breathe / Keep breathing',
+      when: '호흡을 참고 있거나 숨이 가쁠 때 천천히 호흡하라고 알릴 때',
+      tip: '조절기를 물고 숨을 참지 않은 채 길게 내쉽니다. 버디와 눈을 맞추고 호흡이 편안해질 때까지 천천히 함께 움직입니다.'
+    },
+    {
+      id: 'come-here', num: '13', cat: 'basic', img: 'assets/signals/13-come-here.webp',
+      ko: '이리 오세요', en: 'Come here',
+      when: '버디나 다른 다이버를 내 곁으로 부를 때',
+      tip: '손짓을 보낸 사람에게 천천히 다가가 눈을 맞춥니다. 부력과 남은 공기를 확인하고 주변 산호나 바닥과 부딪히지 않게 조심합니다.'
+    },
+    {
+      id: 'danger', num: '14', cat: 'safety', img: 'assets/signals/14-danger.webp',
+      ko: '위험', en: 'Danger',
+      when: '앞쪽에 위험한 것이 있거나 가까이 가면 안 된다고 알릴 때',
+      tip: '그 자리에서 멈추고 신호를 보낸 사람이 가리키는 곳을 확인합니다. 위험이 사라질 때까지 거리를 두고 버디와 함께 우회합니다.'
+    },
+    {
+      id: 'distress', num: '15', cat: 'surface', img: 'assets/signals/15-distress.webp',
+      ko: '수면 구조신호 · 도와주세요', en: 'Distress / Help',
+      when: '수면에서 도움이 필요할 때 팔을 머리 위로 크게 흔드는 긴급 신호',
+      tip: '배 위나 주변 다이버가 보이도록 팔을 크게 흔들고, 할 수 있으면 보조 부력으로 수면에 머뭅니다. 구조자가 오면 지시에 따라 함께 움직입니다.'
+    },
+    {
+      id: 'ear', num: '16', cat: 'safety', img: 'assets/signals/16-ear.webp',
+      ko: '귀가 아픕니다', en: 'Ear / Equalize',
+      when: '하강 중 귀가 아프거나 압력 평형이 안 될 때',
+      tip: '하강을 멈추고 조금 올라가서 코를 막고 숨을 불어넣는 평형을 시도합니다. 통증이 계속되면 더 깊이 내려가지 말고 버디와 함께 얕은 곳으로 올라갑니다.'
+    },
+    {
+      id: 'hold-hands', num: '17', cat: 'basic', img: 'assets/signals/17-hold-hands.webp',
+      ko: '손을 잡으세요 · 붙으세요', en: 'Hold hands / Stay close',
+      when: '시야가 나쁘거나 서로 가까이 붙어 있어야 할 때',
+      tip: '바로 버디의 손을 잡거나 팔이 닿을 거리로 붙습니다. 같은 수심과 방향을 유지하고 놓치지 않도록 서로 자주 눈을 맞춥니다.'
+    },
+    {
+      id: 'how-much-air', num: '18', cat: 'safety', img: 'assets/signals/18-how-much-air.webp',
+      ko: '공기가 얼마나 있나요?', en: 'How much air?',
+      when: '버디의 남은 공기량을 확인할 때',
+      tip: '수압계를 보여 주고 남은 공기량을 손가락으로 답합니다. 50바(Bar) 이하이면 남은 공기가 적음을 알리고 버디와 함께 상승을 준비합니다.'
+    },
+    {
+      id: 'cold', num: '19', cat: 'safety', img: 'assets/signals/19-cold.webp',
+      ko: '춥습니다', en: 'Cold',
+      when: '몸이 떨리거나 수온이 낮아 춥다고 알릴 때',
+      tip: '버디에게 알리고 움직임을 줄여 체온을 아낍니다. 떨림이 멈추지 않으면 무리하지 말고 안전하게 다이빙을 마치며 상승합니다.'
+    },
+    {
+      id: 'low-on-air', num: '20', cat: 'safety', img: 'assets/signals/20-low-on-air.webp',
+      ko: '공기 부족 · 남은 공기가 적어요', en: 'Low on air',
+      when: '남은 공기가 적어 상승을 준비해야 할 때',
+      tip: '버디에게 알리고 천천히 상승합니다. 50바(Bar)를 남기기 전에 상승을 시작하고, 버디와 함께 5m 안전정지를 한 뒤 수면으로 올라갑니다.'
+    },
+    {
+      id: 'surface-ok-one', num: '21', cat: 'surface', img: 'assets/signals/21-surface-ok-one.webp',
+      ko: '수면 OK · 한 손', en: 'Surface OK - One hand',
+      when: '수면에서 한 손으로 괜찮다고 알릴 때',
+      tip: '머리 위로 팔을 아치형으로 올려 손끝을 머리에 댑니다. 같은 신호로 답하고, 버디가 보이지 않으면 먼저 찾아가 확인합니다.'
+    },
+    {
+      id: 'surface-ok-two', num: '22', cat: 'surface', img: 'assets/signals/22-surface-ok-two.webp',
+      ko: '수면 OK · 두 손', en: 'Surface OK - Two hands',
+      when: '수면에서 양팔로 크게 OK를 만들며 괜찮다고 알릴 때',
+      tip: '두 팔을 머리 위로 크게 올려 손끝을 맞대고 원을 만듭니다. 멀리서도 잘 보이므로 배 위나 먼 곳의 버디에게 답할 때 씁니다.'
     }
   ];
 
   var state = {
     view: 'practice',              // 'practice' | 'exam' | 'signals'
-    signals: { sub: 'cards', quiz: null },   // sub: 'cards' | 'quiz' · quiz는 메모리 전용 (저장 금지)
+    signals: { sub: 'cards', filter: 'all', quiz: null },   // sub: 'cards' | 'quiz' · 모두 메모리 전용 (저장 금지)
     liveStatus: 'idle',            // idle | loading | ready | off | pin | error | unconfigured
     liveError: '',
     notice: '',
@@ -701,8 +781,16 @@
     return null;
   }
 
-  function startSignalQuiz() {
+  function signalCatCount(key) {
+    var n = 0;
+    for (var i = 0; i < SIGNALS.length; i++) if (key === 'all' || SIGNALS[i].cat === key) n++;
+    return n;
+  }
+
+  function startSignalQuiz(size) {
     var ids = shuffle(SIGNALS.map(function (s) { return s.id; }));
+    var n = Number(size) > 0 ? Math.min(Number(size), ids.length) : SIGNALS.length;
+    if (n < ids.length) ids = ids.slice(0, n);
     var options = [], answers = [], revealed = [];
     for (var i = 0; i < ids.length; i++) {
       var others = [];
@@ -988,10 +1076,23 @@
   /* ---------- 수신호 탭 ---------- */
 
   function renderSignalCards() {
-    var html = '<p class="lead">스쿠버 다이빙에서 꼭 쓰는 필수 수신호 10종입니다. 그림을 누르면 크게 볼 수 있고, 카드마다 <b>사용 상황</b>과 <b>대처 요령</b>을 담았습니다.</p>';
+    var f = state.signals.filter;
+    var list = [];
+    for (var k = 0; k < SIGNALS.length; k++) if (f === 'all' || SIGNALS[k].cat === f) list.push(SIGNALS[k]);
+    var html = '<p class="lead">스쿠버 다이빙에서 꼭 쓰는 수신호 ' + SIGNALS.length + '종입니다. 그림을 누르면 크게 볼 수 있고, 카드마다 <b>사용 상황</b>과 <b>대처 요령</b>을 담았습니다.</p>';
+    html += '<div class="signal-toolbar">' +
+      '<span class="signal-count-badge" data-testid="signal-count-badge">' + SIGNALS.length + '종</span>' +
+      '<div class="signal-filters" role="group" aria-label="수신호 분류">';
+    for (var c = 0; c < SIGNAL_FILTERS.length; c++) {
+      var fk = SIGNAL_FILTERS[c].key;
+      var on = f === fk;
+      html += '<button type="button" class="signal-filter' + (on ? ' is-active' : '') + '" data-action="signal-filter" data-filter="' + fk + '" data-testid="signal-filter-' + fk + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        esc(SIGNAL_FILTERS[c].label) + ' ' + signalCatCount(fk) + '</button>';
+    }
+    html += '</div></div>';
     html += '<div class="signal-grid" data-testid="signal-grid">';
-    for (var i = 0; i < SIGNALS.length; i++) {
-      var s = SIGNALS[i];
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
       html += '<article class="card signal-card" data-testid="signal-card-' + esc(s.id) + '">' +
         '<button type="button" class="signal-img-btn" data-action="signal-zoom" data-id="' + esc(s.id) + '" data-testid="signal-zoom-' + esc(s.id) + '" aria-label="' + esc(s.ko) + ' 크게 보기">' +
           '<img class="signal-img" src="' + esc(s.img) + '" alt="수신호 ' + esc(s.ko) + '" width="600" height="600" decoding="async" data-testid="signal-img-' + esc(s.id) + '">' +
@@ -1012,9 +1113,10 @@
     if (!q) {
       return '<div class="card signal-quiz-intro" data-testid="signal-quiz-intro">' +
         '<h2 class="section-title">수신호 이미지 퀴즈</h2>' +
-        '<p class="lead">무작위로 섞인 수신호 10종 그림을 보고 뜻을 맞혀 봅니다. 보기를 고르면 바로 채점하고 해설을 보여 줍니다.</p>' +
-        '<ul class="signal-quiz-rules"><li>10문항 · 매번 랜덤 순서</li><li>4지선다 · 즉시 채점 + 해설</li><li>마지막에 점수 요약 · 다시 풀기</li></ul>' +
-        '<button type="button" class="btn btn-primary btn-block" data-action="signal-quiz-start" data-testid="signal-quiz-start">수신호 퀴즈 시작</button>' +
+        '<p class="lead">수신호 ' + SIGNALS.length + '종 그림 중 무작위로 뽑은 문제를 보고 뜻을 맞혀 봅니다. 보기를 고르면 바로 채점하고 해설을 보여 줍니다.</p>' +
+        '<ul class="signal-quiz-rules"><li>' + Math.min(SIGNAL_QUIZ_DEFAULT, SIGNALS.length) + '문항 · ' + SIGNALS.length + '종 중 매번 랜덤</li><li>4지선다 · 즉시 채점 + 해설</li><li>' + SIGNALS.length + '종 전체 도전 가능 · 점수 요약 · 다시 풀기</li></ul>' +
+        '<button type="button" class="btn btn-primary btn-block" data-action="signal-quiz-start" data-testid="signal-quiz-start">수신호 퀴즈 시작 (' + Math.min(SIGNAL_QUIZ_DEFAULT, SIGNALS.length) + '문항)</button>' +
+        '<button type="button" class="btn btn-ghost btn-block signal-quiz-all-btn" data-action="signal-quiz-start-all" data-testid="signal-quiz-start-all">전체 ' + SIGNALS.length + '종 도전</button>' +
       '</div>';
     }
     var total = q.ids.length;
@@ -1034,10 +1136,11 @@
       var html = '<div class="card summary-card" data-testid="signal-quiz-summary">' +
         '<div class="summary-score" data-testid="signal-quiz-score">' + cnt.correct + '<small> / ' + total + '</small></div>' +
         '<h3>수신호 퀴즈 결과</h3>' +
-        '<p data-testid="signal-quiz-summary-text">' + pct + '% · ' + (cnt.correct === total ? '10종 수신호를 모두 맞혔습니다!' : '틀린 수신호는 카드 보기에서 다시 확인해 보세요.') + '</p>';
+        '<p data-testid="signal-quiz-summary-text">' + pct + '% · ' + (cnt.correct === total ? total + '종 수신호를 모두 맞혔습니다!' : '틀린 수신호는 카드 보기에서 다시 확인해 보세요.') + '</p>';
       if (wrongHtml) html += '<div class="sq-wrong-list" data-testid="signal-quiz-wrong-list">' + wrongHtml + '</div>';
       html += '<div class="btn-row">' +
         '<button type="button" class="btn btn-primary" data-action="signal-quiz-start" data-testid="signal-quiz-retry">다시 풀기</button>' +
+        '<button type="button" class="btn btn-ghost" data-action="signal-quiz-start-all" data-testid="signal-quiz-retry-all">전체 ' + SIGNALS.length + '종 도전</button>' +
         '<button type="button" class="btn btn-ghost" data-action="signals-sub" data-sub="cards" data-testid="signal-quiz-to-cards">카드로 복습하기</button>' +
       '</div></div>';
       return html;
@@ -1205,8 +1308,14 @@
       state.signals.sub = el.getAttribute('data-sub') === 'quiz' ? 'quiz' : 'cards';
       render();
       window.scrollTo(0, 0);
+    } else if (action === 'signal-filter') {
+      var sfk = el.getAttribute('data-filter');
+      state.signals.filter = (sfk === 'basic' || sfk === 'safety' || sfk === 'surface') ? sfk : 'all';
+      render();
     } else if (action === 'signal-quiz-start') {
-      startSignalQuiz();
+      startSignalQuiz(SIGNAL_QUIZ_DEFAULT);
+    } else if (action === 'signal-quiz-start-all') {
+      startSignalQuiz(SIGNALS.length);
     } else if (action === 'signal-quiz-opt') {
       answerSignalQuiz(Number(el.getAttribute('data-opt')));
     } else if (action === 'signal-quiz-next') {
